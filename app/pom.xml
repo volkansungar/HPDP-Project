@@ -22,6 +22,7 @@
   <build>
     <finalName>pulse</finalName>
     <resources>
+      <resource><directory>src/main/resources</directory></resource>
       <resource><directory>../course-assets-v1/contract/avro</directory><targetPath>avro</targetPath></resource>
       <resource><directory>../course-assets-v1/data</directory><targetPath>assets</targetPath>
         <includes><include>stations.csv</include><include>cities.csv</include><include>regions.geojson</include></includes></resource>

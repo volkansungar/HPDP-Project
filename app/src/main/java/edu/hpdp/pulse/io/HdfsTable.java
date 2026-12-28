@@ -37,7 +37,9 @@ public final class HdfsTable {
     public static String dt(long eventMs) { return "dt=" + Instant.ofEpochMilli(eventMs).toString().substring(0, 10); }
 
     public static String schema(String table) {
-        try (InputStream in = HdfsTable.class.getResourceAsStream("/avro/" + table + ".avsc")) {
+        // avro_ext holds our extended versions of contract schemas (extra, defaulted columns only)
+        InputStream ext = HdfsTable.class.getResourceAsStream("/avro_ext/" + table + ".avsc");
+        try (InputStream in = ext != null ? ext : HdfsTable.class.getResourceAsStream("/avro/" + table + ".avsc")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) { throw new IllegalStateException(e); }
     }

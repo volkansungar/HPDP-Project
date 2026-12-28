@@ -5,7 +5,12 @@ import sys, glob, os
 import fastavro
 import pyarrow.parquet as pq
 
-KEYS = {"triggers_avro": "trigger_id", "station_health_avro": None}
+KEYS = {
+    "triggers_avro": lambda r: r["trigger_id"],
+    "station_health_avro": lambda r: (r["seed_id"], r["minute_event_ms"]),
+    # the whole lifecycle, not only the final state
+    "candidates_avro": lambda r: (r["candidate_id"], r["state"], r["state_event_ms"], r["catalog_event_id"], r["catalog_version"]),
+}
 
 
 def load(root, table, run):
@@ -22,7 +27,7 @@ def load(root, table, run):
             if r["run_id"] != run:
                 continue
             n += 1
-            k = r[KEYS[table]] if KEYS[table] else (r["seed_id"], r["minute_event_ms"])
+            k = KEYS[table](r)
             rows[k] = {a: b for a, b in r.items() if a != "run_id" and "_wall_" not in a and not a.endswith("_ts")}
     return rows, n
 
