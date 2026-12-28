@@ -20,6 +20,7 @@ public class Uc1Function extends KeyedProcessFunction<String, WaveMsg, TriggerRo
         ChannelDetector detector;
         TreeMap<Long, long[]> minutes = new TreeMap<>();   // minute -> chunks, dup, late, coveredMs, delaySum
         long nextHealthMinute = Long.MIN_VALUE;
+        long releaseTimer = Long.MAX_VALUE;   // the one pending release timer of this channel
     }
 
     private final Uc1Config cfg;
@@ -62,17 +63,17 @@ public class Uc1Function extends KeyedProcessFunction<String, WaveMsg, TriggerRo
         switch (o) {
             case DUPLICATE -> h[1]++;
             case TOO_LATE -> { h[2]++; ctx.output(TOO_LATE, m); }
-            case ACCEPTED -> {
-                h[3] += m.endMs() - m.startMs;
-                ctx.timerService().registerEventTimeTimer(m.endMs() + cfg.latenessMs());
-            }
+            case ACCEPTED -> h[3] += m.endMs() - m.startMs;
         }
+        scheduleRelease(s, ctx);
         state.update(s);
     }
 
     @Override public void onTimer(long ts, OnTimerContext ctx, Collector<TriggerRow> out) throws Exception {
         State s = state.value();
         emit(s.detector.advance(ts), ctx.getCurrentKey(), out);
+        if (ts >= s.releaseTimer) s.releaseTimer = Long.MAX_VALUE;
+        scheduleRelease(s, ctx);
         boolean ended = ctx.timerService().currentWatermark() == Long.MAX_VALUE;
         // After the end of a bounded run only minutes that really have data are flushed.
         while (healthDue(s.nextHealthMinute) <= ts && !(ended && s.minutes.isEmpty())) {
@@ -90,6 +91,14 @@ public class Uc1Function extends KeyedProcessFunction<String, WaveMsg, TriggerRo
                 ctx.timerService().registerEventTimeTimer(healthDue(s.nextHealthMinute));
         }
         state.update(s);
+    }
+
+    private static void scheduleRelease(State s, Context ctx) {
+        long due = s.detector.nextDueMs();
+        if (due < s.releaseTimer) {
+            ctx.timerService().registerEventTimeTimer(due);
+            s.releaseTimer = due;
+        }
     }
 
     private long healthDue(long minute) { return minute + MINUTE + cfg.latenessMs() + 5000; }

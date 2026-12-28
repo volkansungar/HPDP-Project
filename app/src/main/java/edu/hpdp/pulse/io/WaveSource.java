@@ -17,6 +17,13 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 
 /** Kafka source, JSON decoding and per-partition watermarks for the waveform topic. */
 public final class WaveSource {
+    /**
+     * Partitions hold different numbers of stations, so on a backlog some would run days ahead and everything
+     * waiting for the common watermark would pile up in state. All partitions stay within MAX_DRIFT of the slowest.
+     */
+    static final String ALIGN = "waveforms";
+    static final Duration MAX_DRIFT = Duration.ofHours(2), ALIGN_EVERY = Duration.ofMillis(200);
+
     private WaveSource() {}
 
     /** start/end are event times (the Kafka timestamps); end == null means never stop. */
@@ -40,7 +47,8 @@ public final class WaveSource {
                 @Override public void onPeriodicEmit(WatermarkOutput out) {}
             })
             .withTimestampAssigner((m, ts) -> m.startMs)
-            .withIdleness(Duration.ofSeconds(60));
+            .withIdleness(Duration.ofSeconds(60))
+            .withWatermarkAlignment(ALIGN, MAX_DRIFT, ALIGN_EVERY);
     }
 
     static final class Decoder implements KafkaRecordDeserializationSchema<WaveMsg> {

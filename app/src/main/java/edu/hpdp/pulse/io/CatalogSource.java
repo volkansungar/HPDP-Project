@@ -36,7 +36,7 @@ public final class CatalogSource {
                 @Override public void onPeriodicEmit(WatermarkOutput out) {}
             })
             .withTimestampAssigner((m, ts) -> m.timeMs)
-            .withIdleness(Duration.ofSeconds(60));
+            .withIdleness(Duration.ofSeconds(60));   // small enough to be read ahead, so not aligned
     }
 
     static final class Decoder implements KafkaRecordDeserializationSchema<CatalogMsg> {

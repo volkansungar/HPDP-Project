@@ -48,8 +48,8 @@ for t in KEYS:
     bad += bool(diff or x.keys() ^ y.keys() or nx != len(x) or ny != len(y) or not x)
     print(f"{t}: {a} rows={nx} keys={len(x)} | {b} rows={ny} keys={len(y)} | only_a={len(x.keys() - y.keys())} "
           f"only_b={len(y.keys() - x.keys())} different={len(diff)}")
-    for k in sorted(x.keys() ^ y.keys(), key=str)[:8]:
-        print("   only in", a if k in x else b, x.get(k) or y.get(k))
+    for k in sorted(x.keys() ^ y.keys(), key=str)[:3]:
+        print("   only in", a if k in x else b, str(x.get(k) or y.get(k))[:200])
     for k in diff[:3]:
         print("   ", x[k], "\n   ", y[k])
 print("IDENTICAL" if not bad else "DIFFERENCES FOUND")

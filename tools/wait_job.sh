@@ -5,7 +5,7 @@ for i in $(seq $(( ${2:-90} / 2 ))); do
 import json,sys
 j=[x for x in json.load(sys.stdin)['jobs'] if x['name']=='pulse-$1']
 print(*(max(j,key=lambda x:x['start-time'])[k] for k in ('state','duration','jid')) if j else ('NONE',0,''))")
-  case $s in FINISHED*|FAILED*|CANCELED*|RESTARTING*) break;; esac
+  case $s in FINISHED*|FAILED*|CANCELED*|RESTARTING*|FAILING*) break;; esac
   sleep 2
 done
 echo "$1 $s"
