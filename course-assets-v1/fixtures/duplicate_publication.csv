@@ -1,0 +1,4 @@
+available_at,event_id,version,origin_time,lat,lon,depth_km,magnitude,mag_type,is_slot_tick
+2019-07-08T10:05:00.000Z,fx3,1,2019-07-08T10:00:00.000Z,35.7,-117.6,8.0,3.2,l,false
+2019-07-08T10:05:00.000Z,fx3,1,2019-07-08T10:00:00.000Z,35.7,-117.6,8.0,3.2,l,false
+2019-07-08T12:00:00.000Z,,,,,,,,,true

@@ -1,0 +1,17 @@
+{
+ "description": "counts / InstrumentSensitivity",
+ "tolerance_rel": 1e-12,
+ "sensitivity": 626839000.0,
+ "input": [
+  0,
+  1,
+  -12345,
+  626839000
+ ],
+ "expected": [
+  0.0,
+  1.5953059717088439e-09,
+  -1.9694052220745677e-05,
+  1.0
+ ]
+}

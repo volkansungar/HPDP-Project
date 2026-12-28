@@ -1,0 +1,28 @@
+{
+ "note": "first 12 HHZ picks of the real SCEDC file event_phases/2019/2019_197/38583335.phase",
+ "origin_ms": 1563308136800,
+ "n_picks": 12,
+ "first_picks": [
+  {
+   "station": "CLC",
+   "channel": "HHZ",
+   "location": "",
+   "phase": "P",
+   "pick_ms": 1563308138098
+  },
+  {
+   "station": "TOW2",
+   "channel": "HHZ",
+   "location": "",
+   "phase": "P",
+   "pick_ms": 1563308139870
+  },
+  {
+   "station": "SRT",
+   "channel": "HHZ",
+   "location": "",
+   "phase": "P",
+   "pick_ms": 1563308140155
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+# Our additions to the course compose file: persistent HDFS, memory caps, Flink 2.2.
+# The Hive metastore is not persistent: its tables are EXTERNAL and are rebuilt from DDL + MSCK REPAIR.
+# Relative paths resolve against course-assets-v1/docker (the first compose file); use infra/cluster.sh.
+services:
+  kafka:
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx1g"
+      # the course file mounts the volume here but never points Kafka at it
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+  namenode:
+    environment:
+      HADOOP_HEAPSIZE_MAX: 512m
+      ENSURE_NAMENODE_DIR: /data/dfs/name
+      HDFS-SITE.XML_dfs.namenode.name.dir: /data/dfs/name
+    volumes: [namenode-data:/data]
+  datanode:
+    environment:
+      HADOOP_HEAPSIZE_MAX: 512m
+      HDFS-SITE.XML_dfs.datanode.data.dir: /data/dfs/data
+    volumes: [datanode-data:/data]
+  metastore:
+    environment:
+      SERVICE_OPTS: "-Xmx512m"
+  jobmanager:
+    build: ../../infra/flink
+    image: seismic-pulse/flink:2.2.2
+    hostname: jobmanager
+    command: jobmanager
+    ports: ["8081:8081"]
+    environment: &flink
+      HADOOP_USER_NAME: hadoop
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        jobmanager.memory.process.size: 1024m
+        taskmanager.memory.process.size: 3072m
+        taskmanager.numberOfTaskSlots: 4
+        state.backend.type: hashmap
+        execution.checkpointing.storage: filesystem
+        execution.checkpointing.dir: hdfs://namenode:8020/flink/checkpoints
+        execution.checkpointing.savepoint-dir: hdfs://namenode:8020/flink/savepoints
+        execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+    volumes: ["../../app/target:/jobs:ro"]
+    depends_on: [kafka, namenode, datanode]
+  taskmanager:
+    image: seismic-pulse/flink:2.2.2
+    command: taskmanager
+    environment: *flink
+    depends_on: [jobmanager]
+volumes:
+  namenode-data: {}
+  datanode-data: {}

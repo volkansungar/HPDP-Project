@@ -1,0 +1,70 @@
+# Seismic Pulse minimal cluster: Kafka 4.1 (KRaft), HDFS 3.4, Hive 4.0.1 (metastore + HiveServer2).
+# Add your engine (Spark, Flink or your Kafka Streams app) as an extra service or run it on the host.
+# Hadoop and Hive images are amd64-only or unreliable on arm64: they run under emulation on Apple Silicon
+# (Docker Desktop: Settings > General > "Use Rosetta for x86_64/amd64 emulation"). Kafka runs natively.
+# HDFS and the metastore keep their data until `docker compose down` (no volumes: avoids permission problems).
+# Host ports: Kafka 9092, HDFS NameNode UI 9870 and RPC 8020, HiveServer2 10000 (UI 10002).
+# A port already used on your machine? Override it, e.g. HDFS_UI_PORT=19870 docker compose up -d
+# (variables: KAFKA_PORT, HDFS_UI_PORT, HDFS_RPC_PORT, HIVE_PORT, HIVE_UI_PORT).
+services:
+  kafka:
+    image: apache/kafka:4.1.0
+    hostname: kafka
+    ports: ["${KAFKA_PORT:-9092}:9092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://kafka:19092,CONTROLLER://kafka:9093,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092,PLAINTEXT_HOST://localhost:${KAFKA_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_RETENTION_MS: -1
+      KAFKA_MESSAGE_MAX_BYTES: 2097152
+    volumes: [kafka-data:/var/lib/kafka/data]
+
+  namenode:
+    image: apache/hadoop:3.4.1
+    platform: linux/amd64
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    ports: ["${HDFS_UI_PORT:-9870}:9870", "${HDFS_RPC_PORT:-8020}:8020"]
+    env_file: [./conf/hadoop.env]
+    environment:
+      ENSURE_NAMENODE_DIR: /tmp/hadoop-root/dfs/name
+
+  datanode:
+    image: apache/hadoop:3.4.1
+    platform: linux/amd64
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    env_file: [./conf/hadoop.env]
+    depends_on: [namenode]
+
+  metastore:
+    image: apache/hive:4.0.1
+    platform: linux/amd64
+    hostname: metastore
+    environment:
+      SERVICE_NAME: metastore
+    volumes: [./conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro]
+    depends_on: [namenode]
+
+  hiveserver2:
+    image: apache/hive:4.0.1
+    platform: linux/amd64
+    hostname: hiveserver2
+    ports: ["${HIVE_PORT:-10000}:10000", "${HIVE_UI_PORT:-10002}:10002"]
+    environment:
+      SERVICE_NAME: hiveserver2
+      IS_RESUME: "true"
+      SERVICE_OPTS: "-Dhive.metastore.uris=thrift://metastore:9083"
+    volumes: [./conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro, ../contract:/contract:ro]
+    depends_on: [metastore]
+
+volumes:
+  kafka-data: {}

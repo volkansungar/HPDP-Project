@@ -1,0 +1,149 @@
+{
+ "source": "CI.CLC..HHZ 2019-07-16 20:14-20:20 UTC (event 38583335, M4.47)",
+ "sensitivity": 627369000.0,
+ "chunks": 360,
+ "cases": {
+  "in_order": {
+   "L=1s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308138128
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308142968
+     }
+    ],
+    "duplicates": 0,
+    "too_late": 0,
+    "resets": 0
+   },
+   "L=5s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308138128
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308142968
+     }
+    ],
+    "duplicates": 0,
+    "too_late": 0,
+    "resets": 0
+   }
+  },
+  "reversed": {
+   "L=1s": {
+    "triggers": [],
+    "duplicates": 0,
+    "too_late": 357,
+    "resets": 0
+   },
+   "L=5s": {
+    "triggers": [],
+    "duplicates": 0,
+    "too_late": 353,
+    "resets": 0
+   }
+  },
+  "duplicated": {
+   "L=1s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308138128
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308142968
+     }
+    ],
+    "duplicates": 36,
+    "too_late": 0,
+    "resets": 0
+   },
+   "L=5s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308138128
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308142968
+     }
+    ],
+    "duplicates": 36,
+    "too_late": 0,
+    "resets": 0
+   }
+  },
+  "jittered_5s": {
+   "L=1s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308298178
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308303208
+     }
+    ],
+    "duplicates": 0,
+    "too_late": 52,
+    "resets": 20
+   },
+   "L=5s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308138128
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308142968
+     }
+    ],
+    "duplicates": 0,
+    "too_late": 0,
+    "resets": 0
+   }
+  },
+  "gapped_6s": {
+   "L=1s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308138118
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308142968
+     }
+    ],
+    "duplicates": 0,
+    "too_late": 0,
+    "resets": 1
+   },
+   "L=5s": {
+    "triggers": [
+     {
+      "kind": "TRIGGER_ON",
+      "time_ms": 1563308138118
+     },
+     {
+      "kind": "TRIGGER_OFF",
+      "time_ms": 1563308142968
+     }
+    ],
+    "duplicates": 0,
+    "too_late": 0,
+    "resets": 1
+   }
+  }
+ }
+}
