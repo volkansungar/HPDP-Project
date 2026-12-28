@@ -84,7 +84,7 @@ def main():
         if j["state"] in ("FINISHED", "FAILED", "CANCELED"):
             break
         if a.kind == "live" and j["state"] == "RUNNING":
-            w = watermark(jid, "association" if a.live_until else "UC2 matching")
+            w = watermark(jid, "UC2 association" if a.live_until else "candidates → HDFS")
             if w and w >= until:
                 caught_up = time.time()
                 time.sleep(12)     # one more checkpoint
@@ -102,4 +102,5 @@ def main():
     sys.exit(j["state"] != "FINISHED")
 
 
-main()
+if __name__ == "__main__":
+    main()
