@@ -45,7 +45,7 @@ public final class PulseJob {
         env.setBufferTimeout(p.getLong("buffer-timeout-ms", 10));
         DataStream<CatalogMsg> catalog = env.fromSource(CatalogSource.source(p.get("brokers", "kafka:19092"),
                 p.get("catalog-topic", "seis.catalog.feed"), "pulse-" + runId, bounded),
-            CatalogSource.watermarks(), "catalog").setParallelism(1).uid("catalog");
+            CatalogSource.watermarks(!bounded), "catalog").setParallelism(1).uid("catalog");
 
         if (ucs.contains("1")) detect(p, env, catalog, cfg, runId, dir, bounded, start, readUntil, from, to);
         if (ucs.contains("3")) forecast(p, catalog, runId, dir, bounded);

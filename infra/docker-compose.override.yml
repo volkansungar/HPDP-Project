@@ -37,6 +37,8 @@ services:
         state.backend.type: hashmap
         # the hashmap backend keeps state on the heap and never uses managed memory
         taskmanager.memory.managed.fraction: 0.02
+        # HDFS reserves a full block per open file; ours are small
+        flink.hadoop.dfs.blocksize: 16777216
         execution.checkpointing.storage: filesystem
         execution.checkpointing.dir: hdfs://namenode:8020/flink/checkpoints
         execution.checkpointing.savepoint-dir: hdfs://namenode:8020/flink/savepoints

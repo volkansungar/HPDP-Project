@@ -26,9 +26,13 @@ public final class CatalogSource {
         return b.build();
     }
 
-    /** The topic is ordered by available_at, so event time t means everything before t was read. */
-    public static WatermarkStrategy<CatalogMsg> watermarks() {
-        return WatermarkStrategy.<CatalogMsg>forGenerator(c -> new WatermarkGenerator<>() {
+    /**
+     * The topic is ordered by available_at, so event time t means everything before t was read.
+     * aligned: stay within a day of the waveforms. A live run needs this on a backlog: the catalog would otherwise
+     * race through seven months of dt partitions and open hundreds of HDFS files between two checkpoints.
+     */
+    public static WatermarkStrategy<CatalogMsg> watermarks(boolean aligned) {
+        WatermarkStrategy<CatalogMsg> w = WatermarkStrategy.<CatalogMsg>forGenerator(c -> new WatermarkGenerator<>() {
                 private long max = Long.MIN_VALUE;
                 @Override public void onEvent(CatalogMsg m, long ts, WatermarkOutput out) {
                     if (m.timeMs > max) { max = m.timeMs; out.emitWatermark(new Watermark(max - 1)); }
@@ -36,7 +40,8 @@ public final class CatalogSource {
                 @Override public void onPeriodicEmit(WatermarkOutput out) {}
             })
             .withTimestampAssigner((m, ts) -> m.timeMs)
-            .withIdleness(Duration.ofSeconds(60));   // small enough to be read ahead, so not aligned
+            .withIdleness(Duration.ofSeconds(60));
+        return aligned ? w.withWatermarkAlignment(WaveSource.ALIGN, Duration.ofDays(1), WaveSource.ALIGN_EVERY) : w;
     }
 
     static final class Decoder implements KafkaRecordDeserializationSchema<CatalogMsg> {

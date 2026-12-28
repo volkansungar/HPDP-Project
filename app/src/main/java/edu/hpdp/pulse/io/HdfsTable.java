@@ -25,7 +25,6 @@ import org.apache.flink.streaming.api.functions.sink.filesystem.OutputFileConfig
 import org.apache.flink.streaming.api.functions.sink.filesystem.bucketassigners.SimpleVersionedStringSerializer;
 import org.apache.flink.streaming.api.functions.sink.filesystem.PartFileInfo;
 import org.apache.flink.streaming.api.functions.sink.filesystem.rollingpolicies.CheckpointRollingPolicy;
-import org.apache.flink.streaming.api.functions.sink.filesystem.rollingpolicies.OnCheckpointRollingPolicy;
 import org.apache.parquet.avro.AvroParquetWriter;
 import org.apache.parquet.hadoop.metadata.CompressionCodecName;
 
@@ -73,7 +72,7 @@ public final class HdfsTable {
         String json = schema(table);
         BulkWriter.Factory<T> f = parquet ? parquet(json, fill) : avro(json, fill);
         return FileSink.forBulkFormat(new Path(dir + "/" + table), f)
-            .withRollingPolicy(parquet ? new CloseIdle<T>() : OnCheckpointRollingPolicy.<T, String>build())
+            .withRollingPolicy(new CloseIdle<T>(parquet ? 2000 : 10_000))
             .withBucketCheckInterval(1000)
             .withBucketAssigner(new BucketAssigner<T, String>() {
                 @Override public String getBucketId(T row, Context c) { return partition.of(row); }
@@ -85,12 +84,14 @@ public final class HdfsTable {
 
     /**
      * A bounded run crosses hundreds of dt partitions between two checkpoints, and every open Parquet writer holds
-     * buffers for all its columns. Files nobody wrote to for 2 s are closed early; exactly-once is unaffected.
+     * buffers for all its columns. Files nobody wrote to for a while are closed early; exactly-once is unaffected.
      */
     private static final class CloseIdle<T> extends CheckpointRollingPolicy<T, String> {
+        private final long idleMs;
+        CloseIdle(long idleMs) { this.idleMs = idleMs; }
         @Override public boolean shouldRollOnEvent(PartFileInfo<String> f, T row) { return false; }
         @Override public boolean shouldRollOnProcessingTime(PartFileInfo<String> f, long now) {
-            return now - f.getLastUpdateTime() > 2000;
+            return now - f.getLastUpdateTime() > idleMs;
         }
     }
 
