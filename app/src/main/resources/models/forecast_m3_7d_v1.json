@@ -1,0 +1,66 @@
+{
+ "model_name": "forecast_m3_7d",
+ "model_version": "v1",
+ "trained_from_run_id": "uc3-history-1",
+ "train": "2000-2017",
+ "C": 0.0001,
+ "intercept": -4.810288842877504,
+ "features": [
+  {
+   "name": "n_1d",
+   "transform": "log1p",
+   "mean": 0.04380669831511205,
+   "scale": 0.21543282000231104,
+   "coef": 0.039763921473823446
+  },
+  {
+   "name": "n_7d",
+   "transform": "log1p",
+   "mean": 0.21051666758338028,
+   "scale": 0.5185821969479996,
+   "coef": 0.05580964460616755
+  },
+  {
+   "name": "n_30d",
+   "transform": "log1p",
+   "mean": 0.5435160028085626,
+   "scale": 0.9080356040701079,
+   "coef": 0.5356659749292229
+  },
+  {
+   "name": "n_m3_30d",
+   "transform": "log1p",
+   "mean": 0.05085666842384605,
+   "scale": 0.24299578575510503,
+   "coef": 0.013832619440395934
+  },
+  {
+   "name": "max_mag_7d",
+   "transform": "none",
+   "mean": 0.47950367144761347,
+   "scale": 0.8928915486394096,
+   "coef": 0.3344509511494614
+  },
+  {
+   "name": "hours_since_m3",
+   "transform": "log1p",
+   "mean": 8.63643759053238,
+   "scale": 0.9795137577596855,
+   "coef": -0.17315741825162254
+  },
+  {
+   "name": "rate_ratio_7d",
+   "transform": "log1p",
+   "mean": 0.2054387403691382,
+   "scale": 0.5595131991331863,
+   "coef": -0.19317432864898082
+  },
+  {
+   "name": "fault_km",
+   "transform": "log1p",
+   "mean": 3.2305224171104965,
+   "scale": 2.5598542259938393,
+   "coef": 0.016067615400045306
+  }
+ ]
+}

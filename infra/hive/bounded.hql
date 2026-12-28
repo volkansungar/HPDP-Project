@@ -12,3 +12,16 @@ CREATE EXTERNAL TABLE IF NOT EXISTS candidates_pq (
   stations ARRAY<STRING>, catalog_event_id STRING, catalog_version INT, state_event_ms BIGINT, state_event_ts TIMESTAMP,
   emitted_wall_ms BIGINT, emitted_wall_ts TIMESTAMP)
 PARTITIONED BY (rule_version STRING, dt STRING) STORED AS PARQUET LOCATION '/seismic/bounded/candidates_avro/';
+CREATE EXTERNAL TABLE IF NOT EXISTS predictions_pq (
+  run_id STRING, entity_id STRING, features MAP<STRING,DOUBLE>, prediction DOUBLE, baseline DOUBLE, alerted BOOLEAN,
+  is_warmup BOOLEAN, event_ms BIGINT, event_ts TIMESTAMP, third_chunk_arrival_wall_ms BIGINT, third_chunk_arrival_wall_ts TIMESTAMP,
+  ready_wall_ms BIGINT, ready_wall_ts TIMESTAMP, emitted_wall_ms BIGINT, emitted_wall_ts TIMESTAMP)
+PARTITIONED BY (model_name STRING, model_version STRING, dt STRING) STORED AS PARQUET LOCATION '/seismic/bounded/predictions_avro/';
+CREATE EXTERNAL TABLE IF NOT EXISTS forecast_labels_pq (
+  run_id STRING, region_cell STRING, slot_event_ms BIGINT, slot_event_ts TIMESTAMP, label_cutoff_event_ms BIGINT,
+  label_cutoff_event_ts TIMESTAMP, label INT)
+PARTITIONED BY (rule_version STRING, dt STRING) STORED AS PARQUET LOCATION '/seismic/bounded/forecast_labels/';
+CREATE EXTERNAL TABLE IF NOT EXISTS catalog_publications_pq (
+  run_id STRING, event_id STRING, version INT, available_event_ms BIGINT, available_event_ts TIMESTAMP, origin_event_ms BIGINT,
+  origin_event_ts TIMESTAMP, lat DOUBLE, lon DOUBLE, depth_km DOUBLE, magnitude DOUBLE)
+PARTITIONED BY (rule_version STRING, dt STRING) STORED AS PARQUET LOCATION '/seismic/bounded/catalog_publications/';

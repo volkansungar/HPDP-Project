@@ -1,0 +1,4 @@
+{"type":"record","name":"catalog_publications","namespace":"edu.hpdp.seismic","fields":[
+ {"name":"run_id","type":"string"},{"name":"event_id","type":"string"},{"name":"version","type":"int"},
+ {"name":"available_event_ms","type":"long"},{"name":"origin_event_ms","type":"long"},
+ {"name":"lat","type":"double"},{"name":"lon","type":"double"},{"name":"depth_km","type":"double"},{"name":"magnitude","type":"double"}]}

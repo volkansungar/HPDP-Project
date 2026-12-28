@@ -1,0 +1,3 @@
+{"type":"record","name":"forecast_labels","namespace":"edu.hpdp.seismic","fields":[
+ {"name":"run_id","type":"string"},{"name":"region_cell","type":"string"},{"name":"slot_event_ms","type":"long"},
+ {"name":"label_cutoff_event_ms","type":"long"},{"name":"label","type":"int"}]}

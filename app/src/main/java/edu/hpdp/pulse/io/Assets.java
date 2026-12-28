@@ -11,9 +11,13 @@ public final class Assets {
     private Assets() {}
 
     public static List<String> lines(String name) throws IOException {
-        try (InputStream in = Assets.class.getResourceAsStream("/assets/" + name)) {
-            if (in == null) throw new FileNotFoundException("asset " + name);
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+        return resource("/assets/" + name).lines().toList();
+    }
+
+    public static String resource(String path) throws IOException {
+        try (InputStream in = Assets.class.getResourceAsStream(path)) {
+            if (in == null) throw new FileNotFoundException(path);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 

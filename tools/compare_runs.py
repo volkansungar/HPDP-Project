@@ -1,6 +1,6 @@
 """Compares the logical results of two runs in an export folder, ignoring wall-clock fields.
 
-usage: compare_runs.py EXPORT RUN_A RUN_B"""
+usage: compare_runs.py EXPORT RUN_A RUN_B [TABLES]"""
 import sys, glob, os
 import fastavro
 import pyarrow.parquet as pq
@@ -10,20 +10,26 @@ KEYS = {
     "station_health_avro": lambda r: (r["seed_id"], r["minute_event_ms"]),
     # the whole lifecycle, not only the final state
     "candidates_avro": lambda r: (r["candidate_id"], r["state"], r["state_event_ms"], r["catalog_event_id"], r["catalog_version"]),
+    "region_profiles_pq": lambda r: (r["region_cell"], r["slot_start"]),
+    "forecast_labels": lambda r: (r["region_cell"], r["slot_event_ms"]),
+    "predictions_avro": lambda r: (r["entity_id"], r["event_ms"], r["model_name"], r["model_version"]),
 }
 
 
 def load(root, table, run):
     rows = {}
     n = 0
-    for f in glob.glob(f"{root}/**/{table}/**/*.*", recursive=True):
+    for f in glob.glob(f"{root}/**/{table}/**/{run}-*.*", recursive=True):
         if f.endswith(".avro"):
             rs = list(fastavro.reader(open(f, "rb")))
         elif f.endswith(".parquet"):
             rs = pq.ParquetFile(f).read().to_pylist()
         else:
             continue
+        part = dict(x.split("=", 1) for x in f.split(os.sep) if "=" in x)
         for r in rs:
+            r = {**part, **r}
+            r.pop("dt", None)   # history runs partition by month
             if r["run_id"] != run:
                 continue
             n += 1
@@ -32,7 +38,9 @@ def load(root, table, run):
     return rows, n
 
 
-root, a, b = sys.argv[1:]
+root, a, b = sys.argv[1:4]
+if len(sys.argv) > 4:   # optional comma list of tables
+    KEYS = {k: KEYS[k] for k in sys.argv[4].split(",")}
 bad = 0
 for t in KEYS:
     (x, nx), (y, ny) = load(root, t, a), load(root, t, b)

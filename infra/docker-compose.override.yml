@@ -35,6 +35,8 @@ services:
         taskmanager.memory.process.size: 3072m
         taskmanager.numberOfTaskSlots: 4
         state.backend.type: hashmap
+        # the hashmap backend keeps state on the heap and never uses managed memory
+        taskmanager.memory.managed.fraction: 0.02
         execution.checkpointing.storage: filesystem
         execution.checkpointing.dir: hdfs://namenode:8020/flink/checkpoints
         execution.checkpointing.savepoint-dir: hdfs://namenode:8020/flink/savepoints
@@ -44,6 +46,7 @@ services:
   taskmanager:
     image: seismic-pulse/flink:2.2.2
     command: taskmanager
+    restart: on-failure   # a crashed worker comes back; docker kill (the fault test) does not trigger it
     environment: *flink
     depends_on: [jobmanager]
 volumes:
