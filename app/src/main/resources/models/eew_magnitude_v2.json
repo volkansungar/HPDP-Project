@@ -1,0 +1,14 @@
+{
+ "model_name": "eew_magnitude",
+ "model_version": "v2",
+ "trained_from_run_id": "uc4-train-v2",
+ "train": "2010-2017",
+ "alert_threshold": 4.0,
+ "sigma": 0.28895982760303135,
+ "intercept": 5.429610240686787,
+ "coef": {
+  "mean_log10_pd": 0.6874138176954656,
+  "mean_tauc": 0.17066254149323576,
+  "mean_log_dist": 1.1081993590118164
+ }
+}

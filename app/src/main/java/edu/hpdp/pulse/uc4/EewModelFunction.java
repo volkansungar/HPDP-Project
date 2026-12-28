@@ -26,6 +26,7 @@ public class EewModelFunction extends RichFlatMapFunction<EewRow, PredictionRow>
             PredictionRow r = new PredictionRow();
             r.modelName = "eew_magnitude"; r.modelVersion = m.getKey(); r.entityId = e.candidateId; r.features = e.features;
             r.prediction = y; r.alerted = y >= m.getValue().get("alert_threshold").asDouble(); r.eventMs = e.eventMs;
+            if (m.getValue().has("sigma")) r.sigma = m.getValue().get("sigma").asDouble();
             r.thirdChunkArrivalWallMs = e.thirdChunkArrivalWallMs; r.readyWallMs = e.readyWallMs;
             r.emittedWallMs = System.currentTimeMillis();
             out.collect(r);

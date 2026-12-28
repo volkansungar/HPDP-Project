@@ -29,6 +29,8 @@ def load(root, table, run):
         part = dict(x.split("=", 1) for x in f.split(os.sep) if "=" in x)
         for r in rs:
             r = {**part, **r}
+            if isinstance(r.get("features"), list):
+                r["features"] = dict(r["features"])   # Parquet maps come back as pairs
             r.pop("dt", None)   # history runs partition by month
             if r["run_id"] != run:
                 continue

@@ -1,11 +1,13 @@
-"""Loads the canonical 14 days into seis.waveform.chunks with several reference producers in parallel.
+"""Loads the canonical 14 days (or another range/topic) with several reference producers in parallel.
 
 Each Kafka partition belongs to exactly one worker, which sends that partition's stations and heartbeats, so the
 content and order inside every partition are the same as with a single producer.
-usage: load_full.py [WORKERS]   (refuses to append to an existing topic)"""
+usage: load_full.py [WORKERS [TOPIC START END [JITTER_S]]]   (refuses to append to an existing topic)"""
 import csv, json, os, subprocess, sys, time, zlib
 from producer_fix import wp
-START, END, TOPIC = "2019-07-04T00:00:00Z", "2019-07-18T00:00:00Z", "seis.waveform.chunks"
+x = [] if sys.argv[1:2] == ["--worker"] else sys.argv[2:]
+TOPIC, START, END = x[:3] or ("seis.waveform.chunks", "2019-07-04T00:00:00Z", "2019-07-18T00:00:00Z")
+JITTER = x[3] if len(x) > 3 else "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 part = lambda seed: zlib.crc32(seed.encode()) % wp.PARTITIONS     # librdkafka's default partitioner for keys
 
@@ -41,9 +43,11 @@ def main(n):
     t0, procs = time.time(), []
     for i, g in enumerate(groups):
         names = [s for p in g for s in st.get(p, [])]
+        if os.path.exists(f"load_full_{i}.jsonl"):
+            os.remove(f"load_full_{i}.jsonl")
         log = open(f"load_full_{i}.log", "w")
-        procs.append(subprocess.Popen([sys.executable, __file__, "--worker", ",".join(map(str, g)), "--stations", ",".join(names),
-                                       "--start", START, "--end", END, "--speed", "max", "--log", f"load_full_{i}.jsonl"],
+        procs.append(subprocess.Popen([sys.executable, __file__, "--worker", ",".join(map(str, g)), TOPIC, "--stations", ",".join(names),
+                                       "--start", START, "--end", END, "--speed", "max", "--jitter", JITTER, "--log", f"load_full_{i}.jsonl"],
                                       stdout=log, stderr=log))
     codes = [p.wait() for p in procs]
     if any(codes):
@@ -57,7 +61,8 @@ def main(n):
 
 if sys.argv[1:2] == ["--worker"]:
     parts = [int(x) for x in sys.argv[2].split(",")]
-    del sys.argv[1:3]
+    wp.TOPIC = sys.argv[3]
+    del sys.argv[1:4]
     worker(parts)
 else:
     main(int(sys.argv[1]) if len(sys.argv) > 1 else 4)

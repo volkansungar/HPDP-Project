@@ -1,0 +1,43 @@
+{
+ "events": 491,
+ "used": 415,
+ "train_rows": 388,
+ "validation_rows": 27,
+ "mae_train": 0.2745198686287893,
+ "mae_2018": 0.25754148797039916,
+ "mae_2018_always_mean": 0.35571878579610533,
+ "excluded": {
+  "fewer than 3 stations with a window": 2,
+  "a trigger is more than 1 s from its P pick": 73,
+  "no PRELIMINARY candidate": 1
+ },
+ "excluded_by_magnitude": {
+  "M2": {
+   "fewer than 3 stations with a window": 2,
+   "a trigger is more than 1 s from its P pick": 48,
+   "no PRELIMINARY candidate": 1
+  },
+  "M3": {
+   "a trigger is more than 1 s from its P pick": 24
+  },
+  "M4": {
+   "a trigger is more than 1 s from its P pick": 1
+  }
+ },
+ "off_pick_triggers_by_station": {
+  "CI.JRC2..HHZ": 15,
+  "CI.CLC..HHZ": 14,
+  "CI.ISA..HHZ": 11,
+  "CI.WOR..HHZ": 10,
+  "CI.TEH..HHZ": 9,
+  "CI.MPM..HHZ": 7,
+  "CI.SPG2..HHZ": 7,
+  "CI.WBS..HHZ": 6,
+  "CI.CCC..HHZ": 6,
+  "CI.SLA..HHZ": 4
+ },
+ "large_M4": {
+  "n": 12,
+  "mean_error": -0.19583441058183418
+ }
+}

@@ -146,7 +146,7 @@ public final class PulseJob {
             r.put("run_id", runId); r.put("entity_id", x.entityId); r.put("features", x.features); r.put("prediction", x.prediction);
             r.put("baseline", x.baseline); r.put("alerted", x.alerted); r.put("is_warmup", x.isWarmup); r.put("event_ms", x.eventMs);
             r.put("third_chunk_arrival_wall_ms", x.thirdChunkArrivalWallMs); r.put("ready_wall_ms", x.readyWallMs);
-            r.put("emitted_wall_ms", x.emittedWallMs);
+            r.put("emitted_wall_ms", x.emittedWallMs); r.put("prediction_sigma", x.sigma);
         }, x -> "model_name=" + x.modelName + "/model_version=" + x.modelVersion + dt.of(x)))
             .setParallelism(1).name("predictions → HDFS").uid("sink-predictions-" + id);
     }

@@ -1,7 +1,10 @@
 """Fits eew_magnitude from the candidates of the bounded training run (same UC1 + UC2 code as live).
 
 One row per event: its first PRELIMINARY candidate whose three triggers lie within 1 s of the official P picks.
-Fit on 2010-2017, validated on 2018. usage: train_eew.py EXPORT RUN_ID VERSION"""
+Fit on 2010-2017, validated on 2018. usage: train_eew.py EXPORT RUN_ID VERSION [balanced]
+
+balanced (v2): every half-magnitude bin gets the same total weight, so the few large events count, and the model
+file carries sigma, the spread of the residuals on the training years."""
 import collections, glob, json, os, sys
 from datetime import datetime, timezone
 import numpy as np
@@ -40,7 +43,12 @@ for i, s in slots.items():
 M, Y, X = np.array([r[0] for r in rows]), np.array([r[1] for r in rows]), np.array([r[2] for r in rows])
 tr, va = Y <= 2017, Y == 2018
 A = np.column_stack([np.ones(len(X)), X])
-w, *_ = np.linalg.lstsq(A[tr], M[tr], rcond=None)
+weight = np.ones(len(M))
+if "balanced" in sys.argv:
+    b = np.floor(M * 2)
+    weight = np.array([1 / np.sum(b[tr] == x) if np.any(b[tr] == x) else 0 for x in b])
+q = np.sqrt(weight)[:, None]
+w, *_ = np.linalg.lstsq((A * q)[tr], (M * q[:, 0])[tr], rcond=None)
 p = A @ w
 mae = lambda k: float(np.mean(np.abs(p[k] - M[k])))
 rep = {"events": len(slots), "used": len(rows), "train_rows": int(tr.sum()), "validation_rows": int(va.sum()),
@@ -48,7 +56,7 @@ rep = {"events": len(slots), "used": len(rows), "train_rows": int(tr.sum()), "va
        "excluded": dict(why), "excluded_by_magnitude": {k: dict(v) for k, v in wm.items()}, "off_pick_triggers_by_station": dict(ws.most_common(10)),
        "large_M4": {"n": int((M >= 4).sum()), "mean_error": float((p - M)[M >= 4].mean()) if (M >= 4).any() else None}}
 json.dump({"model_name": "eew_magnitude", "model_version": version, "trained_from_run_id": run, "train": "2010-2017",
-           "alert_threshold": 4.0, "intercept": float(w[0]), "coef": dict(zip(F, map(float, w[1:])))},
+           "alert_threshold": 4.0, **({"sigma": float(np.std((p - M)[tr]))} if "balanced" in sys.argv else {}), "intercept": float(w[0]), "coef": dict(zip(F, map(float, w[1:])))},
           open(f"{R}/app/src/main/resources/models/eew_magnitude_{version}.json", "w"), indent=1)
 json.dump(rep, open(f"{R}/results/eew-training-{version}.json", "w"), indent=1)
 print(json.dumps(rep, indent=1)); print(dict(zip(["intercept"] + F, w.round(3))))

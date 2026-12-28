@@ -7,7 +7,7 @@ public class PredictionRow {
     public String modelName, modelVersion, entityId;
     public Map<String, Double> features;
     public double prediction;
-    public Double baseline;
+    public Double baseline, sigma;
     public Boolean alerted;
     public boolean isWarmup;
     public long eventMs, emittedWallMs;
