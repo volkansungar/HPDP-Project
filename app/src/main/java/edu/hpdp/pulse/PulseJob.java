@@ -4,6 +4,7 @@ import edu.hpdp.pulse.io.*;
 import edu.hpdp.pulse.uc1.*;
 import edu.hpdp.pulse.uc2.*;
 import edu.hpdp.pulse.uc3.*;
+import edu.hpdp.pulse.uc4.*;
 import java.time.Instant;
 import java.util.List;
 import org.apache.flink.api.common.functions.OpenContext;
@@ -41,6 +42,7 @@ public final class PulseJob {
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         env.enableCheckpointing(p.getLong("checkpoint-ms", 10_000));
 
+        env.setBufferTimeout(p.getLong("buffer-timeout-ms", 10));
         DataStream<CatalogMsg> catalog = env.fromSource(CatalogSource.source(p.get("brokers", "kafka:19092"),
                 p.get("catalog-topic", "seis.catalog.feed"), "pulse-" + runId, bounded),
             CatalogSource.watermarks(), "catalog").setParallelism(1).uid("catalog");
@@ -79,12 +81,29 @@ public final class PulseJob {
             .keyBy(c -> 0).connect(catalog.filter(m -> m.type.equals("publication")).setParallelism(1).uid("publications").keyBy(m -> 0))
             .process(new MatchFunction()).setParallelism(1).name("UC2 matching").uid("uc2-match");
 
+        if (List.of(p.get("uc", "1,2").split(",")).contains("4")) estimate(p, triggers, found, runId, dir, bounded, rule);
+
         found.union(matched).sinkTo(HdfsTable.<CandidateRow>sink(dir, "candidates_avro", runId, bounded, (c, r) -> {
             r.put("run_id", runId); r.put("candidate_id", c.candidateId); r.put("state", c.state);
             r.put("first_trigger_event_ms", c.firstTriggerMs); r.put("stations", c.stations);
             r.put("catalog_event_id", c.catalogEventId); r.put("catalog_version", c.catalogVersion);
             r.put("state_event_ms", c.stateEventMs); r.put("emitted_wall_ms", c.emittedWallMs);
         }, c -> "rule_version=" + rule + "/" + HdfsTable.dt(c.firstTriggerMs))).setParallelism(1).name("candidates → HDFS").uid("sink-candidates");
+    }
+
+    /** UC4: features of every PRELIMINARY candidate, magnitude estimate and alert. */
+    private static void estimate(ParameterTool p, SingleOutputStreamOperator<TriggerRow> triggers, DataStream<CandidateRow> found,
+                                 String runId, String dir, boolean bounded, String rule) {
+        DataStream<EewRow> rows = found.filter(c -> c.state.equals("PRELIMINARY")).setParallelism(1).uid("preliminary-only")
+            .keyBy(c -> 0).connect(triggers.getSideOutput(Uc1Function.WINDOWS).keyBy(w -> 0))
+            .process(new EewFeatureFunction()).setParallelism(1).name("UC4 features").uid("uc4-features");
+        rows.sinkTo(HdfsTable.<EewRow>sink(dir, "eew_features", runId, bounded, (e, r) -> {
+            r.put("run_id", runId); r.put("candidate_id", e.candidateId); r.put("event_ms", e.eventMs); r.put("stations", e.stations);
+            r.put("trigger_times_ms", e.triggerTimes); r.put("features", e.features);
+        }, partition(p, "rule_version=" + rule, (EewRow e) -> e.eventMs))).setParallelism(1).name("UC4 features → HDFS").uid("sink-eew-features");
+        if (p.has("eew-models"))
+            predictions(p, rows.flatMap(new EewModelFunction(List.of(p.get("eew-models").split(",")))).setParallelism(1)
+                .name("UC4 magnitude and alert").uid("uc4-model"), runId, dir, bounded, "uc4");
     }
 
     /** UC3: latest version per event, profile per cell and slot, forecasts, and labels 14 days later. */

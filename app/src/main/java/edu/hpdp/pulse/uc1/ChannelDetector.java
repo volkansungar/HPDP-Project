@@ -20,9 +20,18 @@ public final class ChannelDetector implements Serializable {
     /** ratio: at ON the ratio that crossed the threshold, at OFF the peak since ON. */
     public record Trigger(String kind, long timeMs, double peakRatio) implements Serializable {}
 
-    public record Chunk(long startMs, double samplingRate, int[] samples) implements Serializable {
+    public record Chunk(long startMs, double samplingRate, int[] samples, long arrivalWallMs) implements Serializable {
+        public Chunk(long startMs, double samplingRate, int[] samples) { this(startMs, samplingRate, samples, 0); }
         public long endMs() { return startMs + Math.round(samples.length * 1000.0 / samplingRate); }
     }
+
+    /** The first WINDOW_SAMPLES of ground velocity from a trigger on (UC4); dropped if a gap interrupts it. */
+    public static final class Window implements Serializable {
+        public long triggerMs, lastArrivalWallMs;
+        public double[] velocity = new double[WINDOW_SAMPLES];
+        int n;
+    }
+    static final int WINDOW_SAMPLES = 300;
 
     private final Uc1Config cfg;
     private final double sensitivity;
@@ -31,6 +40,8 @@ public final class ChannelDetector implements Serializable {
     private final TreeSet<Long> seen = new TreeSet<>();
     private Dsp.SosState filter = Dsp.bandpassInit();
     private Dsp.StaLtaState stalta = new Dsp.StaLtaState();
+    private final ArrayList<Window> collecting = new ArrayList<>();
+    private final ArrayList<Window> complete = new ArrayList<>();
     private double peak;
     private boolean started;
     private long lastEndMs;
@@ -59,6 +70,14 @@ public final class ChannelDetector implements Serializable {
         return out;
     }
 
+    /** Windows completed since the last call. */
+    public List<Window> takeWindows() {
+        if (complete.isEmpty()) return List.of();
+        List<Window> l = new ArrayList<>(complete);
+        complete.clear();
+        return l;
+    }
+
     /** Event time at which the next buffered chunk is due, or Long.MAX_VALUE. */
     public long nextDueMs() {
         return buffer.isEmpty() ? Long.MAX_VALUE : buffer.firstEntry().getValue().endMs() + cfg.latenessMs();
@@ -68,6 +87,7 @@ public final class ChannelDetector implements Serializable {
         if (started && c.startMs() > lastEndMs) {
             long gap = c.startMs() - lastEndMs;
             gapMs += gap;
+            collecting.clear();
             if (gap > cfg.maxGapMs()) {
                 filter = Dsp.bandpassInit();
                 stalta = new Dsp.StaLtaState();
@@ -76,8 +96,9 @@ public final class ChannelDetector implements Serializable {
         }
         double[] counts = new double[c.samples().length];
         for (int i = 0; i < counts.length; i++) counts[i] = c.samples()[i];
-        double[] r = Dsp.recursiveStaLta(
-            Dsp.bandpass(Dsp.countsToVelocity(counts, sensitivity), filter), stalta, c.samplingRate());
+        double[] velocity = Dsp.countsToVelocity(counts, sensitivity);
+        double[] r = Dsp.recursiveStaLta(Dsp.bandpass(velocity, filter), stalta, c.samplingRate());
+        for (Window w : collecting) collect(w, velocity, 0, c);
         double dt = 1000.0 / c.samplingRate();
         for (int i = 0; i < r.length; i++) {
             long t = c.startMs() + Math.round(i * dt);
@@ -85,6 +106,10 @@ public final class ChannelDetector implements Serializable {
                 stalta.on = true;
                 peak = r[i];
                 out.add(new Trigger("TRIGGER_ON", t, r[i]));
+                Window w = new Window();
+                w.triggerMs = t;
+                collecting.add(w);
+                collect(w, velocity, i, c);
             } else if (stalta.on) {
                 peak = Math.max(peak, r[i]);
                 if (r[i] < cfg.offThreshold()) {
@@ -93,7 +118,15 @@ public final class ChannelDetector implements Serializable {
                 }
             }
         }
+        collecting.removeIf(w -> w.n == WINDOW_SAMPLES && complete.add(w));
         started = true;
         lastEndMs = c.endMs();
+    }
+
+    private static void collect(Window w, double[] v, int from, Chunk c) {
+        int k = Math.min(v.length - from, WINDOW_SAMPLES - w.n);
+        System.arraycopy(v, from, w.velocity, w.n, k);
+        w.n += k;
+        if (k > 0) w.lastArrivalWallMs = Math.max(w.lastArrivalWallMs, c.arrivalWallMs());
     }
 }

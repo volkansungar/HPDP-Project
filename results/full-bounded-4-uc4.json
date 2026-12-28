@@ -1,0 +1,37 @@
+{
+ "run_id": "full-bounded-4",
+ "window": [
+  "2019-07-04T00:00:00Z",
+  "2019-07-18T00:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc2": {
+  "candidates": 46755,
+  "discarded_share": 0.1998716714789862,
+  "matched_rate": 0.392542101042502,
+  "false_candidates_per_day": 1623.2142857142858,
+  "catalog_recall_m2_5_within_100km": 0.8075221238938053,
+  "group_matches_agreeing_with_official": 0.9951651344909772,
+  "time_to_match_s": {
+   "median": 56322.238,
+   "p95": 474257.27344999975
+  }
+ },
+ "uc4": {
+  "v1": {
+   "predictions": 46735,
+   "mae_magnitude": 0.9364834688807382,
+   "hits": 32,
+   "misses": 75,
+   "false_alarms": 173,
+   "scoring_latency_ms": {
+    "median": 160.0,
+    "p95": 977.0
+   },
+   "end_to_end_latency_ms": {
+    "median": 162.0,
+    "p95": 991.0
+   }
+  }
+ }
+}

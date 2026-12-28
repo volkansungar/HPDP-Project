@@ -1,0 +1,4 @@
+{"type":"record","name":"eew_features","namespace":"edu.hpdp.seismic","fields":[
+ {"name":"run_id","type":"string"},{"name":"candidate_id","type":"string"},{"name":"event_ms","type":"long"},
+ {"name":"stations","type":{"type":"array","items":"string"}},{"name":"trigger_times_ms","type":{"type":"array","items":"long"}},
+ {"name":"features","type":{"type":"map","values":"double"}}]}

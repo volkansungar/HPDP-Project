@@ -1,6 +1,8 @@
 package edu.hpdp.pulse.uc1;
 
 import edu.hpdp.pulse.io.*;
+import edu.hpdp.pulse.uc4.PWindow;
+import edu.hpdp.seismo.Dsp;
 import java.io.Serializable;
 import java.util.*;
 import org.apache.flink.api.common.functions.OpenContext;
@@ -13,6 +15,7 @@ import org.apache.flink.util.OutputTag;
 public class Uc1Function extends KeyedProcessFunction<String, WaveMsg, TriggerRow> {
     public static final OutputTag<WaveMsg> TOO_LATE = new OutputTag<>("too-late") {};
     public static final OutputTag<HealthRow> HEALTH = new OutputTag<>("health") {};
+    public static final OutputTag<PWindow> WINDOWS = new OutputTag<>("p-windows") {};
     private static final long MINUTE = 60_000;
 
     /** Everything one channel remembers. */
@@ -53,8 +56,8 @@ public class Uc1Function extends KeyedProcessFunction<String, WaveMsg, TriggerRo
         }
         // Release what the partition clock already made due, so the too-late verdict does not depend on
         // how other partitions interleave. The watermark never runs ahead of this clock.
-        emit(s.detector.advance(m.clockMs), m.seedId, out);
-        ChannelDetector.Offer o = s.detector.offer(new ChannelDetector.Chunk(m.startMs, m.samplingRate, m.samples));
+        emit(s.detector, m.clockMs, m.seedId, out, ctx);
+        ChannelDetector.Offer o = s.detector.offer(new ChannelDetector.Chunk(m.startMs, m.samplingRate, m.samples, m.arrivalWallMs));
 
         long minute = Math.max(Math.floorDiv(m.startMs, MINUTE) * MINUTE, s.nextHealthMinute);
         long[] h = s.minutes.computeIfAbsent(minute, k -> new long[5]);
@@ -71,7 +74,7 @@ public class Uc1Function extends KeyedProcessFunction<String, WaveMsg, TriggerRo
 
     @Override public void onTimer(long ts, OnTimerContext ctx, Collector<TriggerRow> out) throws Exception {
         State s = state.value();
-        emit(s.detector.advance(ts), ctx.getCurrentKey(), out);
+        emit(s.detector, ts, ctx.getCurrentKey(), out, ctx);
         if (ts >= s.releaseTimer) s.releaseTimer = Long.MAX_VALUE;
         scheduleRelease(s, ctx);
         boolean ended = ctx.timerService().currentWatermark() == Long.MAX_VALUE;
@@ -103,13 +106,21 @@ public class Uc1Function extends KeyedProcessFunction<String, WaveMsg, TriggerRo
 
     private long healthDue(long minute) { return minute + MINUTE + cfg.latenessMs() + 5000; }
 
-    private static void emit(List<ChannelDetector.Trigger> ts, String seed, Collector<TriggerRow> out) {
-        for (ChannelDetector.Trigger t : ts) {
+    private static void emit(ChannelDetector d, long eventTimeMs, String seed, Collector<TriggerRow> out, Context ctx) {
+        for (ChannelDetector.Trigger t : d.advance(eventTimeMs)) {
             TriggerRow r = new TriggerRow();
             r.seedId = seed; r.kind = t.kind(); r.eventMs = t.timeMs(); r.peakRatio = t.peakRatio();
             r.triggerId = seed + "|" + t.kind() + "|" + t.timeMs();
             r.emittedWallMs = System.currentTimeMillis();
             out.collect(r);
+        }
+        for (ChannelDetector.Window w : d.takeWindows()) {
+            PWindow p = new PWindow();
+            p.seedId = seed; p.triggerMs = w.triggerMs; p.lastChunkArrivalWallMs = w.lastArrivalWallMs;
+            p.readyWallMs = System.currentTimeMillis();
+            double[] f = Dsp.pdTauc(w.velocity, Dsp.SAMPLING_RATE);
+            p.pd = f[0]; p.tauc = f[1];
+            ctx.output(WINDOWS, p);
         }
     }
 }
