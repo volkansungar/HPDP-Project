@@ -6,10 +6,10 @@ Volkan Sungar, 05220000285 · Track C (Apache Flink 2.2.2, Java 21)
 
 | Folder | Contents |
 |---|---|
-| `app/` | The Flink job (UC1 to UC4, live and bounded), rule files, Avro schemas and model JSON files |
+| `app/` | The Flink job (UC1 to UC4, live and bounded), with rule files (`rules/`), Avro schemas and model JSON files under `app/src/main/resources/` |
 | `training/` | Training of the forecast and magnitude models |
 | `tools/` | Launchers, loaders, scoring, comparison, fault test and demo |
-| `infra/` | Cluster setup and Hive DDL |
+| `infra/` | Cluster setup and Hive DDL (the loaders in `tools/` create the Kafka topics) |
 | `course-assets-v1/` | Course package, unchanged: producers, helpers, fixtures, contract and scorer |
 | `results/` | Scorer output per run and the run registry (`runs.jsonl`) |
 | `report/` | Report, figures, Hive queries with their output, and screenshots |

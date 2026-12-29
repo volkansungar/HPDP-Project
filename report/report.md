@@ -102,6 +102,7 @@ All services run as Docker containers on one laptop (Intel i7-1255U, 12 threads,
 | Matching is incremental and gives the same result as the scorer's greedy rule | Only the neighbourhood of a changed event is recomputed |
 | `candidate_id` is a hash of first trigger time and first station | A replay gives the same ids |
 | Every row carries `run_id`; files start with the run id | Runs live side by side and never overwrite each other |
+| Detector and association thresholds live in `rules/rules_<rule_version>.json` | A new rule is a new file, not a code change; the matching limits stay fixed because the scorer uses the same ones |
 | Derived Kafka topics are optional (`--publish true`) and at-least-once | They serve the live view; HDFS holds the exactly-once record |
 
 **Shared ML platform.** Both models are JSON files packaged with the job. `model_registry` lists each model with the run that produced its training data. Training reads features written by the same operators that run live. The Hive view `forecast_evaluation` joins forecasts with their later labels; a forecast without a label is `PENDING_LABEL`, never 0.
@@ -362,6 +363,14 @@ v2 lowers the ON threshold from 4.0 to 3.5. It also uses a retrained magnitude m
 | M ≥ 4 hits / misses / false alarms | 32 / 75 / 173 | 56 / 51 / 589 |
 
 v2 is more sensitive, not better: it finds 24 more M ≥ 4 events and raises 416 more false alarms. I would keep v1 as the default. v2 still underestimates M ≥ 5 events by 1.3 on average.
+
+**Deployment.** `--rule-version v2` loads `rules_v2.json` and `--eew-models v2` loads the second model:
+
+```bash
+.venv/bin/python tools/run.py live my-v2 -- --uc 1,2,4 --rule-version v2 --eew-models v2
+```
+
+The registered runs in this report were made before the thresholds moved from job arguments into these files. I compared the old and the new program on the M7.1 hour with v1 and with v2: triggers, station health, candidates and predictions are identical.
 
 **Switch and roll-back.** v1 and v2 have their own `run_id` and their own `rule_version` and `model_version` partitions, so neither overwrites the other. To switch, readers select `v2` instead of `v1`, and the v1 job is stopped once v2 has caught up. To roll back, they select `v1` again; no data has to be moved. I ran both versions side by side but did not practise a switch with real readers.
 
