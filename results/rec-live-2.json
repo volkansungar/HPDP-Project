@@ -1,0 +1,125 @@
+{
+ "run_id": "rec-live-2",
+ "window": [
+  "2019-07-04T00:00:00Z",
+  "2019-07-18T00:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc1": {
+  "triggers": 420616,
+  "picks": 216563,
+  "matched": 102575,
+  "precision": 0.2438685166517679,
+  "recall": 0.47364970008727253,
+  "trigger_minus_pick_ms": {
+   "median": 120.0,
+   "p95": 1470.0
+  }
+ },
+ "station_health": {
+  "rows": 806400,
+  "duplicates": 14,
+  "chunks_too_late": 0,
+  "gap_seconds": 587738.81
+ },
+ "uc2": {
+  "candidates": 46755,
+  "discarded_share": 0.1998716714789862,
+  "matched_rate": 0.392542101042502,
+  "false_candidates_per_day": 1623.2142857142858,
+  "catalog_recall_m2_5_within_100km": 0.8075221238938053,
+  "group_matches_agreeing_with_official": 0.9946203609124957,
+  "time_to_match_s": {
+   "median": 56301.224,
+   "p95": 474041.64225000003
+  }
+ },
+ "uc3": {
+  "v1/2019": {
+   "n": 101360,
+   "pending_label": 0,
+   "brier": 0.016681314250513328,
+   "brier_base_rate": 0.029036580478888806,
+   "brier_skill": 0.42550693038246823,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 97645,
+     "mean_forecast": 0.010775543942026528,
+     "observed": 0.010804444672026218
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 1460,
+     "mean_forecast": 0.13914055409921797,
+     "observed": 0.12808219178082192
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 620,
+     "mean_forecast": 0.24172103745721904,
+     "observed": 0.4064516129032258
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 428,
+     "mean_forecast": 0.3475557448906129,
+     "observed": 0.602803738317757
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 382,
+     "mean_forecast": 0.44512468205731814,
+     "observed": 0.6151832460732984
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 214,
+     "mean_forecast": 0.5464703826504252,
+     "observed": 0.6682242990654206
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 126,
+     "mean_forecast": 0.6433173045247937,
+     "observed": 0.8095238095238095
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 185,
+     "mean_forecast": 0.7606838143900014,
+     "observed": 0.8324324324324325
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 180,
+     "mean_forecast": 0.8378309720156204,
+     "observed": 0.8888888888888888
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 120,
+     "mean_forecast": 0.9424313250141082,
+     "observed": 0.9916666666666667
+    }
+   ]
+  }
+ },
+ "uc4": {
+  "v1": {
+   "predictions": 46735,
+   "mae_magnitude": 0.9364834688807382,
+   "hits": 32,
+   "misses": 75,
+   "false_alarms": 173,
+   "scoring_latency_ms": {
+    "median": 161.0,
+    "p95": 663.0
+   },
+   "end_to_end_latency_ms": {
+    "median": 163.0,
+    "p95": 664.0
+   }
+  }
+ }
+}

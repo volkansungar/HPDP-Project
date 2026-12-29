@@ -1,8 +1,11 @@
 """The course scorer with the same rules but faster candidate lookup (bisect instead of full scans).
 
-Same arguments and output as scorer.py. Only the two quadratic loops are replaced; --verify also runs
-the original loops and fails if any result differs."""
+Same arguments and output as scorer.py. The two quadratic loops are replaced; --verify also runs the
+original loops and fails if any result differs. load() keeps only the rows of the requested run while
+reading: the original first builds a dict for every row of every run, which needed over 7 GB. Each output
+file is written by one job, so a file whose first row belongs to another run is skipped."""
 import bisect
+import glob
 import os
 import sys
 
@@ -13,6 +16,32 @@ VERIFY = "--verify" in sys.argv
 if VERIFY:
     sys.argv.remove("--verify")
 slow_matches, slow_uc1 = s.official_matches, s.uc1
+
+
+def load(export, table, run_id):
+    import fastavro
+    import pyarrow.parquet as papq
+    base = os.path.join(export, "**", table, "**")
+    rows = []
+
+    def keep(parts, records):
+        """Adds the rows of this run; returns False if the first row belongs to another run."""
+        for i, r in enumerate(records):
+            if run_id is None or r.get("run_id", parts.get("run_id")) == run_id:
+                rows.append({**parts, **r})
+            elif i == 0:
+                return False
+        return True
+
+    for f in glob.glob(os.path.join(base, "*.avro"), recursive=True):
+        with open(f, "rb") as fh:
+            keep(s._parts(f), fastavro.reader(fh))
+    for f in glob.glob(os.path.join(base, "*.parquet"), recursive=True):
+        with papq.ParquetFile(f) as pf:
+            for batch in pf.iter_batches(2_000):
+                if not keep(s._parts(f), batch.to_pylist()):
+                    break
+    return rows
 
 
 def official_matches(cands, catalog, sta):
@@ -72,5 +101,5 @@ def uc1(export, assets, run, t0, t1):
     return out
 
 
-s.official_matches, s.uc1 = official_matches, uc1
+s.load, s.official_matches, s.uc1 = load, official_matches, uc1
 s.main()

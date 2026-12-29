@@ -1,0 +1,66 @@
+{
+ "run_id": "rt1-m64-L5000",
+ "window": [
+  "2019-07-04T17:00:00Z",
+  "2019-07-04T18:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc1": {
+  "triggers": 1107,
+  "picks": 956,
+  "matched": 353,
+  "precision": 0.3188798554652213,
+  "recall": 0.3692468619246862,
+  "trigger_minus_pick_ms": {
+   "median": 150.0,
+   "p95": 1409.3999999999994
+  }
+ },
+ "station_health": {
+  "rows": 2400,
+  "duplicates": 0,
+  "chunks_too_late": 0,
+  "gap_seconds": 0.0
+ },
+ "uc2": {
+  "candidates": 100,
+  "discarded_share": 0.19,
+  "matched_rate": 0.5185185185185185,
+  "false_candidates_per_day": 936.0,
+  "catalog_recall_m2_5_within_100km": 0.543859649122807,
+  "group_matches_agreeing_with_official": 0.0,
+  "time_to_match_s": {
+   "median": null,
+   "p95": null
+  }
+ },
+ "uc4": {
+  "v1": {
+   "predictions": 100,
+   "mae_magnitude": 0.7394951786658975,
+   "hits": 1,
+   "misses": 4,
+   "false_alarms": 14,
+   "scoring_latency_ms": {
+    "median": 19.5,
+    "p95": 34.05
+   },
+   "end_to_end_latency_ms": {
+    "median": 5034.0,
+    "p95": 6018.05
+   },
+   "lead_time_s": {
+    "M6.4 38443183": {
+     "Ridgecrest": -11.19,
+     "Trona": -12.17,
+     "Barstow": 11.74,
+     "Bakersfield": 23.61,
+     "Lancaster": 19.56,
+     "San Bernardino": 34.07,
+     "Los Angeles": 38.96,
+     "Las Vegas": 45.6
+    }
+   }
+  }
+ }
+}
