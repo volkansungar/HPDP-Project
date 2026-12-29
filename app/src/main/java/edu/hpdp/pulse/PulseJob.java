@@ -63,10 +63,12 @@ public final class PulseJob {
             .keyBy(m -> m.seedId)
             .process(new Uc1Function(cfg)).name("UC1 triggers").uid("uc1");
 
-        triggers.sinkTo(HdfsTable.<TriggerRow>sink(dir, "triggers_avro", runId, bounded, (t, r) -> {
+        HdfsTable.Fill<TriggerRow> triggerRow = (t, r) -> {
             r.put("run_id", runId); r.put("trigger_id", t.triggerId); r.put("seed_id", t.seedId); r.put("kind", t.kind);
             r.put("trigger_event_ms", t.eventMs); r.put("peak_ratio", t.peakRatio); r.put("emitted_wall_ms", t.emittedWallMs);
-        }, t -> "rule_version=" + rule + "/" + HdfsTable.dt(t.eventMs))).setParallelism(1).name("triggers → HDFS").uid("sink-triggers");
+        };
+        publish(p, triggers, "triggers", triggerRow);
+        triggers.sinkTo(HdfsTable.sink(dir, "triggers_avro", runId, bounded, triggerRow, t -> "rule_version=" + rule + "/" + HdfsTable.dt(t.eventMs))).setParallelism(1).name("triggers → HDFS").uid("sink-triggers");
 
         triggers.getSideOutput(Uc1Function.HEALTH).sinkTo(HdfsTable.<HealthRow>sink(dir, "station_health_avro", runId, bounded, (h, r) -> {
             r.put("run_id", runId); r.put("seed_id", h.seedId); r.put("minute_event_ms", h.minuteMs); r.put("chunks", h.chunks);
@@ -83,12 +85,14 @@ public final class PulseJob {
 
         if (List.of(p.get("uc", "1,2").split(",")).contains("4")) estimate(p, triggers, found, runId, dir, bounded, rule);
 
-        found.union(matched).sinkTo(HdfsTable.<CandidateRow>sink(dir, "candidates_avro", runId, bounded, (c, r) -> {
+        HdfsTable.Fill<CandidateRow> candidateRow = (c, r) -> {
             r.put("run_id", runId); r.put("candidate_id", c.candidateId); r.put("state", c.state);
             r.put("first_trigger_event_ms", c.firstTriggerMs); r.put("stations", c.stations);
             r.put("catalog_event_id", c.catalogEventId); r.put("catalog_version", c.catalogVersion);
             r.put("state_event_ms", c.stateEventMs); r.put("emitted_wall_ms", c.emittedWallMs);
-        }, c -> "rule_version=" + rule + "/" + HdfsTable.dt(c.firstTriggerMs))).setParallelism(1).name("candidates → HDFS").uid("sink-candidates");
+        };
+        publish(p, found.union(matched), "candidates", candidateRow);
+        found.union(matched).sinkTo(HdfsTable.sink(dir, "candidates_avro", runId, bounded, candidateRow, c -> "rule_version=" + rule + "/" + HdfsTable.dt(c.firstTriggerMs))).setParallelism(1).name("candidates → HDFS").uid("sink-candidates");
     }
 
     /** UC4: features of every PRELIMINARY candidate, magnitude estimate and alert. */
@@ -142,13 +146,21 @@ public final class PulseJob {
 
     private static void predictions(ParameterTool p, DataStream<PredictionRow> rows, String runId, String dir, boolean bounded, String id) {
         HdfsTable.Partition<PredictionRow> dt = partition(p, "", x -> x.eventMs);
-        rows.sinkTo(HdfsTable.<PredictionRow>sink(dir, "predictions_avro", runId, bounded, (x, r) -> {
+        HdfsTable.Fill<PredictionRow> predictionRow = (x, r) -> {
             r.put("run_id", runId); r.put("entity_id", x.entityId); r.put("features", x.features); r.put("prediction", x.prediction);
             r.put("baseline", x.baseline); r.put("alerted", x.alerted); r.put("is_warmup", x.isWarmup); r.put("event_ms", x.eventMs);
             r.put("third_chunk_arrival_wall_ms", x.thirdChunkArrivalWallMs); r.put("ready_wall_ms", x.readyWallMs);
             r.put("emitted_wall_ms", x.emittedWallMs); r.put("prediction_sigma", x.sigma);
-        }, x -> "model_name=" + x.modelName + "/model_version=" + x.modelVersion + dt.of(x)))
+        };
+        publish(p, rows, "predictions", predictionRow);
+        rows.sinkTo(HdfsTable.sink(dir, "predictions_avro", runId, bounded, predictionRow, x -> "model_name=" + x.modelName + "/model_version=" + x.modelVersion + dt.of(x)))
             .setParallelism(1).name("predictions → HDFS").uid("sink-predictions-" + id);
+    }
+
+    /** --publish true also sends the rows to seis.triggers, seis.candidates and seis.predictions. */
+    private static <T> void publish(ParameterTool p, DataStream<T> rows, String name, HdfsTable.Fill<T> fill) {
+        if (p.getBoolean("publish", false))
+            rows.sinkTo(KafkaTopic.sink(p.get("brokers", "kafka:19092"), "seis." + name, name + "_avro", fill)).setParallelism(1).name(name + " → Kafka");
     }
 
     private interface Time<T> extends java.io.Serializable { long of(T row); }
