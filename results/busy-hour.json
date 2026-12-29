@@ -1,0 +1,37 @@
+{
+ "run_id": "busy-hour",
+ "window": [
+  "2019-07-06T04:00:00Z",
+  "2019-07-06T05:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc1": {
+  "triggers": 2024,
+  "picks": 1853,
+  "matched": 566,
+  "precision": 0.27964426877470355,
+  "recall": 0.30545062061521855,
+  "trigger_minus_pick_ms": {
+   "median": 252.0,
+   "p95": 1639.75
+  }
+ },
+ "station_health": {
+  "rows": 2400,
+  "duplicates": 0,
+  "chunks_too_late": 0,
+  "gap_seconds": 1792.0
+ },
+ "uc2": {
+  "candidates": 182,
+  "discarded_share": 0.14835164835164835,
+  "matched_rate": 0.7419354838709677,
+  "false_candidates_per_day": 960.0,
+  "catalog_recall_m2_5_within_100km": 0.56,
+  "group_matches_agreeing_with_official": 1.0,
+  "time_to_match_s": {
+   "median": 51463.446,
+   "p95": 427030.8896
+  }
+ }
+}

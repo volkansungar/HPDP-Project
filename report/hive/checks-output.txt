@@ -1,0 +1,63 @@
++-------------------+-----------+----------------+---------------+---------------+----------------------+--------------+------------+
+|      run_id       | run_kind  |  code_commit   | rule_version  | replay_speed  | reorder_lateness_ms  | parallelism  | job_state  |
++-------------------+-----------+----------------+---------------+---------------+----------------------+--------------+------------+
+| reg-test          | bounded   | f95426d+dirty  | v1            | max           | 1000                 | 2            | FINISHED   |
+| rec-live-2        | live      | 8f2f45b        | v1            | max           | 1000                 | 4            | FINISHED   |
+| rec-bounded       | bounded   | 2b3c2c5        | v1            | max           | 1000                 | 4            | FINISHED   |
+| perf-p2           | bounded   | 2b3c2c5        | v1            | max           | 1000                 | 2            | FINISHED   |
+| perf-p1           | bounded   | 2b3c2c5        | v1            | max           | 1000                 | 1            | FINISHED   |
+| uc4-train-v2      | bounded   | 2b3c2c5+dirty  | v2            | max           | 1000                 | 4            | FINISHED   |
+| late-j0-L1000     | bounded   | e26829f        | v1            | max           | 1000                 | 4            | FINISHED   |
+| late-j5-L1000     | bounded   | e26829f        | v1            | max           | 1000                 | 4            | FINISHED   |
+| late-j0-L5000     | bounded   | e26829f        | v1            | max           | 5000                 | 4            | FINISHED   |
+| late-j5-L5000     | bounded   | e26829f        | v1            | max           | 5000                 | 4            | FINISHED   |
+| fault-live        | live      | e26829f        | v1            | 60            | 1000                 | 4            | FINISHED   |
+| fault-bounded     | bounded   | e26829f        | v1            | max           | 1000                 | 4            | FINISHED   |
+| v2-live           | live      | e26829f        | v2            | max           | 1000                 | 4            | FINISHED   |
+| perf-p4           | bounded   | e26829f        | v1            | max           | 1000                 | 4            | FINISHED   |
+| perf-a-p4         | bounded   | f36bb00        | v1            | max           | 1000                 | 4            | FINISHED   |
+| perf-a-p2         | bounded   | f36bb00        | v1            | max           | 1000                 | 2            | FINISHED   |
+| perf-a-p1         | bounded   | f36bb00        | v1            | max           | 1000                 | 1            | FINISHED   |
+| perf-b-p4         | bounded   | f36bb00        | v1            | max           | 1000                 | 4            | FINISHED   |
+| perf-b-p2         | bounded   | f36bb00        | v1            | max           | 1000                 | 2            | FINISHED   |
+| perf-b-p1         | bounded   | f36bb00        | v1            | max           | 1000                 | 1            | FINISHED   |
+| rt1-m64-L5000     | live      | f36bb00        | v1            | 1             | 5000                 | 1            | FINISHED   |
+| rt1-m64-L1000     | live      | f36bb00        | v1            | 1             | 1000                 | 1            | FINISHED   |
+| rt1-m71-L1000     | live      | f36bb00        | v1            | 1             | 1000                 | 1            | FINISHED   |
+| rt1-m71-L5000     | live      | f36bb00        | v1            | 1             | 5000                 | 1            | FINISHED   |
+| uc4-train-v1      | bounded   | 7794413        | v1            | max           | 1000                 | 4            | FINISHED   |
+| busy-hour         | bounded   | 7794413        | v1            | max           | 1000                 | 4            | FINISHED   |
+| busy-hour-replay  | bounded   | 7794413        | v1            | max           | 1000                 | 4            | FINISHED   |
+| uc3-history-6     | bounded   | 7794413+dirty  | v1            | max           | 1000                 | 4            | FINISHED   |
+| demo-try1         | live      | 7794413+dirty  | v1            | 30            | 1000                 | 2            | FINISHED   |
++-------------------+-----------+----------------+---------------+---------------+----------------------+--------------+------------+
++----------------+--------+-------------+
+| model_version  |   n    | with_sigma  |
++----------------+--------+-------------+
+| v1             | 47482  | 0           |
+| v2             | 52582  | 52582       |
++----------------+--------+-------------+
++---------------+-------------+---------------------+--------+
+| rule_version  |   run_id    |        state        |   n    |
++---------------+-------------+---------------------+--------+
+| v1            | rec-live-2  | CONFIRMED           | 37410  |
+| v1            | rec-live-2  | DISCARDED           | 9345   |
+| v1            | rec-live-2  | MATCHED             | 14721  |
+| v1            | rec-live-2  | PENDING_VALIDATION  | 37441  |
+| v1            | rec-live-2  | PRELIMINARY         | 46755  |
+| v1            | rec-live-2  | REVISED             | 17246  |
+| v1            | rec-live-2  | UNMATCHED           | 23014  |
+| v2            | v2-live     | CONFIRMED           | 42729  |
+| v2            | v2-live     | DISCARDED           | 9874   |
+| v2            | v2-live     | MATCHED             | 15506  |
+| v2            | v2-live     | PENDING_VALIDATION  | 42766  |
+| v2            | v2-live     | PRELIMINARY         | 52603  |
+| v2            | v2-live     | REVISED             | 18068  |
+| v2            | v2-live     | UNMATCHED           | 27577  |
++---------------+-------------+---------------------+--------+
++-------------+-------+-------+
+|      t      |   n   | keys  |
++-------------+-------+-------+
+| triggers    | 3144  | 3144  |
+| candidates  | 689   | 689   |
++-------------+-------+-------+

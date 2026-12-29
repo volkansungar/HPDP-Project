@@ -1,0 +1,28 @@
+          15           26            3135439 /seismic_bench/avro/station_health_avro
+          16           26           19005044 /seismic_bench/avro/triggers_avro
+          15           34            1095046 /seismic_bench/parquet/station_health_avro
+          16           35           18980843 /seismic_bench/parquet/triggers_avro
+avro	CI.CLC..HHZ	413939.0
+1 row selected (3.892 seconds)
+parquet	CI.CLC..HHZ	413939.0
+1 row selected (1.135 seconds)
+avro	CI.CLC..HHZ	413939.0
+1 row selected (3.04 seconds)
+parquet	CI.CLC..HHZ	413939.0
+1 row selected (1.008 seconds)
+avro	CI.CLC..HHZ	413939.0
+1 row selected (3.085 seconds)
+parquet	CI.CLC..HHZ	413939.0
+1 row selected (1.032 seconds)
+avro	CI.CLC..HHZ	413939.0
+1 row selected (2.958 seconds)
+parquet	CI.CLC..HHZ	413939.0
+1 row selected (1.068 seconds)
+avro	CI.CLC..HHZ	413939.0
+1 row selected (2.84 seconds)
+parquet	CI.CLC..HHZ	413939.0
+1 row selected (1.13 seconds)
+
+real	0m31,987s
+user	0m0,053s
+sys	0m0,043s

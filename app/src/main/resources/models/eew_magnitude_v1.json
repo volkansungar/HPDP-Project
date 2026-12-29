@@ -1,7 +1,7 @@
 {
  "model_name": "eew_magnitude",
  "model_version": "v1",
- "trained_from_run_id": "uc4-train-1",
+ "trained_from_run_id": "uc4-train-v1",
  "train": "2010-2017",
  "alert_threshold": 4.0,
  "intercept": 4.976726766280479,
