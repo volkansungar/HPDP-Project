@@ -455,6 +455,7 @@ I did not build either, so this is reasoning from their documented behaviour, no
 ## 11. Limits
 
 - Everything runs on one machine. HDFS has one datanode and Kafka one broker, so the results say nothing about losing a disk or a machine.
+- The output has the small-files problem. All runs together left 27,483 files in HDFS, with an average block of 31 KB, because files are split by day and closed early. This works at my data size; a long-running system would need regular compaction.
 - The catalog's publication delays and revisions are simulated by the course package. Times to match describe that simulation, not real catalog operations.
 - One earthquake usually raises several alerts, because distant stations form their own candidates. A real system would merge them.
 - Magnitudes above 5 are not usable, and 2018 validation rests on only 29 events.
