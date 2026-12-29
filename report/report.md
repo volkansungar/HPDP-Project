@@ -224,7 +224,9 @@ So more than a third are second candidates of an earthquake that was already fou
 
 **Busy aftershock hour** (6 July, 04:00–05:00 UTC, `busy-hour`): 182 candidates, 115 matches, all one-to-one and all equal to the official matches. The replay `busy-hour-replay` is identical in triggers (4,047 rows), candidates (837) and station health (2,400).
 
-> **[Screenshot 1: Hive, revision and late match, `report/screenshots/01-lifecycle.png`]**
+![Screenshot 1](screenshots/01-lifecycle.png)
+
+*Screenshot 1. Hive: a revised match and a late match (`rec-live-2`).*
 
 ### 6.3 UC3: regional forecasts
 
@@ -256,7 +258,9 @@ The Hive view `forecast_evaluation` gives the same skills in SQL and shows the 7
 
 **What the model saw.** At the last slot before the M6.4 (4 July, 12:00) the Ridgecrest cell looked quiet: one event in 7 days, three in 30 days, no M ≥ 3 within the last year. The forecast was 1.8 %, below the base rate of 5.0 %. The model did not see the M6.4 coming, and nothing in these features could have shown it. At the last slot before the M7.1 (6 July, 00:00) it saw 654 events in one day and 110 of M ≥ 3 in 30 days, and gave 93.9 %. That is a forecast of *at least one* M ≥ 3 aftershock. It does not say that a larger earthquake was coming.
 
-> **[Screenshot 2: Hive, forecast evaluation, `report/screenshots/02-forecast.png`]**
+![Screenshot 2](screenshots/02-forecast.png)
+
+*Screenshot 2. Hive: forecast evaluation per year.*
 
 ### 6.4 UC4: early magnitude and alerts
 
@@ -361,20 +365,24 @@ v2 is more sensitive, not better: it finds 24 more M ≥ 4 events and raises 416
 
 **Switch and roll-back.** v1 and v2 have their own `run_id` and their own `rule_version` and `model_version` partitions, so neither overwrites the other. To switch, readers select `v2` instead of `v1`, and the v1 job is stopped once v2 has caught up. To roll back, they select `v1` again; no data has to be moved. I ran both versions side by side but did not practise a switch with real readers.
 
-**Old Avro files.** `prediction_sigma` is nullable with default null. One `ALTER TABLE ... ADD COLUMNS` was enough. Avro fills the missing field with its default when it reads an old file, so nothing was rewritten. Hive over the live table:
+**Old Avro files.** `prediction_sigma` is nullable with default null. One `ALTER TABLE ... ADD COLUMNS` was enough. Avro fills the missing field with its default when it reads an old file, so nothing was rewritten. Hive over the live table, all live runs including three short demo runs:
 
 | `model_version` | Rows | Rows with `prediction_sigma` |
 |---|---|---|
-| v1 | 47,400 | 0 |
+| v1 | 47,646 | 0 |
 | v2 | 52,582 | 52,582 |
 
-> **[Screenshot 3: Hive, v1 and v2 side by side, `report/screenshots/03-v1-v2.png`]**
+![Screenshot 3](screenshots/03-v1-v2.png)
+
+*Screenshot 3. Hive: v1 and v2 side by side. The first and third tables show `rec-live-2` and `v2-live` only.*
 
 ### 7.3 Experiment 6: provenance
 
 `tools/run.py` starts a run, waits for it and writes one row to `experiment_runs`: commit, rule and model versions, source offsets, replay speed and offset, `L`, parallelism, arguments and times. A commit marked `+dirty` had uncommitted changes in `app/` or `tools/`. The registry was added during the project. The spike and the small fixture tests are therefore not in it. Other early runs that this report needs were repeated as registered runs, with the same results.
 
-> **[Screenshot 4: Hive, `experiment_runs`, `report/screenshots/04-runs.png`]**
+![Screenshot 4](screenshots/04-runs.png)
+
+*Screenshot 4. Hive: the run registry, `experiment_runs`.*
 
 ## 8. Robustness experiments
 
@@ -408,7 +416,9 @@ The killed run contains 60 alerts. The offline comparison is also identical in a
 - **Guarantee:** exactly-once for state and for the files in HDFS. Kafka offsets, state and pending files belong to the same checkpoint (every 10 s), and files become visible only when a checkpoint completes. After the crash the job rereads from the last checkpoint.
 - **Not covered:** the optional Kafka topics are at-least-once, so a live viewer can see a row twice. The test killed the worker, not the JobManager, Kafka or HDFS, which are single instances here.
 
-> **[Screenshot 5: Hive, fault test, `report/screenshots/05-fault.png`]**
+![Screenshot 5](screenshots/05-fault.png)
+
+*Screenshot 5. Hive: killed run against reference, nothing lost and nothing extra.*
 
 ### 8.3 Experiment 5: performance
 
@@ -432,9 +442,11 @@ At parallelism 4 the pipeline runs about 8,500 times faster than real time. Scal
 | Triggers, 841,176 rows | 19.01 MB | 18.98 MB |
 | Gap seconds per station, median of 5 queries | 3.04 s | 1.07 s |
 
-Sizes are before replication, and the Parquet files also hold extra `TIMESTAMP` columns. Parquet compresses repetitive columns such as station health very well. Triggers are mostly unique ids and times, so the format hardly matters there. The query is about three times faster because Parquet reads two columns instead of whole rows. Avro suits the live run: rows are appended one by one and the schema can grow.
+Sizes are before replication, and the Parquet files also hold extra `TIMESTAMP` columns. Parquet compresses repetitive columns such as station health very well. Triggers are mostly unique ids and times, so the format hardly matters there. The query is two to three times faster because Parquet reads two columns instead of whole rows. The table shows one series; when I repeated it for the screenshot, the medians were 3.73 s and 1.73 s, so the advantage is stable but its exact size is not. Avro suits the live run: rows are appended one by one and the schema can grow.
 
-> **[Screenshot 6: Hive, Avro and Parquet query times, `report/screenshots/06-formats.png`]**
+![Screenshot 6](screenshots/06-formats.png)
+
+*Screenshot 6. Hive: sizes in bytes before replication (third column) and the times of the repeated query.*
 
 ## 9. The hardest data problems
 
