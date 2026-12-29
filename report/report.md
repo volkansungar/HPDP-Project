@@ -361,7 +361,7 @@ v2 lowers the ON threshold from 4.0 to 3.5. It also uses a retrained magnitude m
 | Mean error for M4–4.9 | −0.42 | −0.13 |
 | M ≥ 4 hits / misses / false alarms | 32 / 75 / 173 | 56 / 51 / 589 |
 
-v2 is more sensitive, not better: it finds 24 more M ≥ 4 events and raises 416 more false alarms. I would keep v1 as the default. It still underestimates M ≥ 5 events by 1.3 on average.
+v2 is more sensitive, not better: it finds 24 more M ≥ 4 events and raises 416 more false alarms. I would keep v1 as the default. v2 still underestimates M ≥ 5 events by 1.3 on average.
 
 **Switch and roll-back.** v1 and v2 have their own `run_id` and their own `rule_version` and `model_version` partitions, so neither overwrites the other. To switch, readers select `v2` instead of `v1`, and the v1 job is stopped once v2 has caught up. To roll back, they select `v1` again; no data has to be moved. I ran both versions side by side but did not practise a switch with real readers.
 
