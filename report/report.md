@@ -124,11 +124,12 @@ infra/hive.sh < course-assets-v1/contract/contract.hql
 infra/hive.sh < infra/hive/extend.hql
 infra/hive.sh < infra/hive/bounded.hql
 infra/hive.sh < infra/hive/ml_platform.hql
+.venv/bin/python tools/register_models.py
 
 # 4. Load the replay set: waveforms from S3, 14 days of chunks, catalog feed, training windows
 .venv/bin/python tools/download_waveforms.py
 .venv/bin/python tools/load_full.py
-.venv/bin/python course-assets-v1/producers/catalog_producer.py --speed max
+.venv/bin/python course-assets-v1/producers/catalog_producer.py --start 2019-06-04T00:00:00Z --end 2020-01-15T00:00:00Z --speed max
 .venv/bin/python tools/load_history.py
 .venv/bin/python tools/load_training.py
 
