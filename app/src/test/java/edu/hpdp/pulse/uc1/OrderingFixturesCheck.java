@@ -18,7 +18,7 @@ public final class OrderingFixturesCheck {
     }
 
     static void run(Path p, String name, long lateness, boolean restart) throws Exception {
-        ChannelDetector d = new ChannelDetector(Uc1Config.v1(lateness), SENS);
+        ChannelDetector d = new ChannelDetector(new Uc1Config("v1", 4.0, 1.5, lateness, 1000, 600_000), SENS);
         List<ChannelDetector.Trigger> out = new ArrayList<>();
         long wm = -1;
         int n = 0;

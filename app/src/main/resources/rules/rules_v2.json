@@ -1,0 +1,6 @@
+{
+ "rule_version": "v2",
+ "detector": {"on_threshold": 3.5, "off_threshold": 1.5, "max_gap_ms": 1000, "dedup_horizon_ms": 600000},
+ "reorder": {"lateness_ms": 1000},
+ "association": {"window_ms": 15000, "radius_km": 150}
+}

@@ -1,5 +1,6 @@
 package edu.hpdp.pulse;
 
+import com.fasterxml.jackson.databind.*;
 import edu.hpdp.pulse.io.*;
 import edu.hpdp.pulse.uc1.*;
 import edu.hpdp.pulse.uc2.*;
@@ -28,8 +29,11 @@ public final class PulseJob {
         };
         String runId = p.getRequired("run-id");
         String rule = p.get("rule-version", "v1");
-        Uc1Config cfg = new Uc1Config(rule, p.getDouble("on", 4.0), p.getDouble("off", 1.5),
-            p.getLong("lateness-ms", 1000), 1000, 600_000);
+        // Thresholds come from rules/rules_VERSION.json; --on, --off and --lateness-ms override them for experiments.
+        JsonNode rules = new ObjectMapper().readTree(Assets.resource("/rules/rules_" + rule + ".json"));
+        JsonNode det = rules.get("detector");
+        Uc1Config cfg = new Uc1Config(rule, p.getDouble("on", det.get("on_threshold").asDouble()), p.getDouble("off", det.get("off_threshold").asDouble()),
+            p.getLong("lateness-ms", rules.get("reorder").get("lateness_ms").asLong()), det.get("max_gap_ms").asLong(), det.get("dedup_horizon_ms").asLong());
         Long start = p.has("start") ? Instant.parse(p.get("start")).toEpochMilli() : null;
         Long end = !bounded ? null : p.has("end") ? Instant.parse(p.get("end")).toEpochMilli() : Long.MAX_VALUE;
         // Chunks are written at their end time, so a range is read a little past its end and cut by chunk start.
@@ -47,13 +51,13 @@ public final class PulseJob {
                 p.get("catalog-topic", "seis.catalog.feed"), "pulse-" + runId, bounded),
             CatalogSource.watermarks(!bounded), "catalog").setParallelism(1).uid("catalog");
 
-        if (ucs.contains("1")) detect(p, env, catalog, cfg, runId, dir, bounded, start, readUntil, from, to);
+        if (ucs.contains("1")) detect(p, env, catalog, cfg, rules.get("association"), runId, dir, bounded, start, readUntil, from, to);
         if (ucs.contains("3")) forecast(p, catalog, runId, dir, bounded);
         env.execute("pulse-" + runId);
     }
 
     /** UC1 and UC2: chunks to triggers, station health, candidates and catalog matches. */
-    private static void detect(ParameterTool p, StreamExecutionEnvironment env, DataStream<CatalogMsg> catalog, Uc1Config cfg,
+    private static void detect(ParameterTool p, StreamExecutionEnvironment env, DataStream<CatalogMsg> catalog, Uc1Config cfg, JsonNode assoc,
                                String runId, String dir, boolean bounded, Long start, Long readUntil, long from, long to) {
         String rule = cfg.ruleVersion();
         SingleOutputStreamOperator<TriggerRow> triggers = env
@@ -77,7 +81,7 @@ public final class PulseJob {
         }, h -> HdfsTable.dt(h.minuteMs))).setParallelism(1).name("health → HDFS").uid("sink-health");
 
         SingleOutputStreamOperator<CandidateRow> found = triggers.filter(t -> t.kind.equals("TRIGGER_ON")).name("ON only").uid("on-only")
-            .keyBy(t -> 0).process(new AssociateFunction(cfg.latenessMs())).setParallelism(1).name("UC2 association").uid("uc2-associate");
+            .keyBy(t -> 0).process(new AssociateFunction(cfg.latenessMs(), assoc.get("window_ms").asLong(), assoc.get("radius_km").asDouble())).setParallelism(1).name("UC2 association").uid("uc2-associate");
 
         SingleOutputStreamOperator<CandidateRow> matched = found.filter(c -> c.state.equals("PENDING_VALIDATION")).setParallelism(1).uid("pending-only")
             .keyBy(c -> 0).connect(catalog.filter(m -> m.type.equals("publication")).setParallelism(1).uid("publications").keyBy(m -> 0))

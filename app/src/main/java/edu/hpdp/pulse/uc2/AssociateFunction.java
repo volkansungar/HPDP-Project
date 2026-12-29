@@ -9,12 +9,14 @@ import org.apache.flink.util.Collector;
 
 /** Event-time shell around Associator. A trigger at t is certain to have arrived at t + 2 s chunk + L. */
 public class AssociateFunction extends KeyedProcessFunction<Integer, TriggerRow, CandidateRow> {
-    static final long WINDOW = 15_000;
-    private final long settleMs;
+    private final long settleMs, windowMs;
+    private final double radiusKm;
     private transient Map<String, double[]> stations;
     private transient ValueState<Associator> state;
 
-    public AssociateFunction(long latenessMs) { this.settleMs = 2000 + latenessMs; }
+    public AssociateFunction(long latenessMs, long windowMs, double radiusKm) {
+        this.settleMs = 2000 + latenessMs; this.windowMs = windowMs; this.radiusKm = radiusKm;
+    }
 
     @Override public void open(OpenContext c) throws Exception {
         stations = Assets.stationCoordinates();
@@ -23,10 +25,10 @@ public class AssociateFunction extends KeyedProcessFunction<Integer, TriggerRow,
 
     @Override public void processElement(TriggerRow t, Context ctx, Collector<CandidateRow> out) throws Exception {
         Associator a = state.value();
-        if (a == null) a = new Associator(WINDOW, 150);
+        if (a == null) a = new Associator(windowMs, radiusKm);
         a.add(t.eventMs, t.seedId);
         ctx.timerService().registerEventTimeTimer(t.eventMs + settleMs);
-        ctx.timerService().registerEventTimeTimer(t.eventMs + WINDOW + settleMs);
+        ctx.timerService().registerEventTimeTimer(t.eventMs + windowMs + settleMs);
         state.update(a);
     }
 
