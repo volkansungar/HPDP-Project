@@ -6,3 +6,4 @@ build-out/
 replay_log.jsonl
 course-assets-v1/.cache/
 course-assets-v1/data/training_windows/
+*.zip
