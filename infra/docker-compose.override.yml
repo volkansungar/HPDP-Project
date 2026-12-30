@@ -21,6 +21,11 @@ services:
   metastore:
     environment:
       SERVICE_OPTS: "-Xmx512m"
+  hiveserver2:
+    # A stale pid file from the last stop makes HiveServer2 refuse to start; a tmpfs is empty on every start.
+    environment:
+      HIVESERVER2_PID_DIR: /run/hs2
+    tmpfs: ["/run/hs2:mode=1777"]
   jobmanager:
     build: ../../infra/flink
     image: seismic-pulse/flink:2.2.2
